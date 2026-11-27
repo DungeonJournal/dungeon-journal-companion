@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 )
 
 // Record is one line of ForeverDungeonJournalCollect.records.
@@ -245,32 +246,56 @@ func intOf(v any, min, max int64) (int64, bool) {
 	return i, i >= min && i <= max
 }
 
+// strOf: a non-empty string of at most max characters, counted the way the
+// site's JavaScript counts them (UTF-16), so both agree on long names.
 func strOf(v any, max int) (string, bool) {
 	s, ok := v.(string)
-	return s, ok && len(s) > 0 && len(s) <= max
+	n := len(utf16.Encode([]rune(s)))
+	return s, ok && n > 0 && n <= max
 }
 
-// itemList checks [[itemID, count], ...]; nil means the list is bad.
-func itemList(v any) [][2]int64 {
+// itemList checks [[itemID, count, rarity?, name?], ...]; nil means the list
+// is bad. Rarity (0-7, -1 unknown) and the item's name (as the loot window
+// shows it) are optional: when they don't fit they are dropped, not the item.
+func itemList(v any) [][]any {
 	if v == nil {
-		return [][2]int64{}
+		return [][]any{}
 	}
 	list, ok := v.([]any)
 	if !ok || len(list) > 40 {
 		return nil
 	}
-	out := [][2]int64{}
+	out := [][]any{}
 	for _, e := range list {
-		pair, ok := e.([]any)
-		if !ok || len(pair) < 2 {
+		row, ok := e.([]any)
+		if !ok || len(row) < 2 {
 			return nil
 		}
-		item, ok1 := intOf(pair[0], 1, 9999999)
-		count, ok2 := intOf(pair[1], 0, 10000)
+		item, ok1 := intOf(row[0], 1, 9999999)
+		count, ok2 := intOf(row[1], 0, 10000)
 		if !ok1 || !ok2 {
 			return nil
 		}
-		out = append(out, [2]int64{item, count})
+		kept := []any{item, count}
+		quality := int64(-1)
+		if len(row) > 2 {
+			if q, ok := intOf(row[2], -1, 7); ok {
+				quality = q
+			}
+		}
+		name := ""
+		if len(row) > 3 {
+			if n, ok := strOf(row[3], 100); ok {
+				name = n
+			}
+		}
+		if quality >= 0 || name != "" {
+			kept = append(kept, quality)
+		}
+		if name != "" {
+			kept = append(kept, name)
+		}
+		out = append(out, kept)
 	}
 	return out
 }
@@ -345,6 +370,11 @@ func checkRecord(raw []byte) Record {
 		if money, _ := intOf(r["money"], 1, 1); money == 1 {
 			out["money"] = 1
 		}
+		if o != 1 {
+			if nm, ok := strOf(r["nm"], 80); ok {
+				out["nm"] = nm // the mob's name, in the player's language
+			}
+		}
 	case "unit":
 		n, ok1 := intOf(r["n"], 1, 9999999)
 		lv, ok2 := intOf(r["lv"], -1, 100)
@@ -386,7 +416,7 @@ func checkRecord(raw []byte) Record {
 		} else if list, ok := r["ob"].([]any); ok && len(list) <= 20 {
 			good := true
 			for _, o := range list {
-				if s, ok := o.(string); !ok || len(s) > 300 {
+				if s, ok := o.(string); !ok || len(utf16.Encode([]rune(s))) > 300 {
 					good = false
 				}
 			}

@@ -12,7 +12,7 @@
 ## Notes-zhCN: 为 Dungeon Journal Companion 应用记录地下城和团队副本的战利品、首领等级和任务。由该应用安装。
 ## Notes-zhTW: 為 Dungeon Journal Companion 應用程式記錄地城與團隊副本的戰利品、首領等級和任務。由該應用程式安裝。
 ## Author: Exehn
-## Version: 0.1.0
+## Version: 0.2.0
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
 ## Dependencies: ForeverDungeonJournal
 ## SavedVariables: ForeverDungeonJournalCollect

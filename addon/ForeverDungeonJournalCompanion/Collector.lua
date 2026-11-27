@@ -3,7 +3,8 @@
 -- itself). Inside dungeons and raids it notes what the app sends to
 -- foreverjournal.pro, so the journal's loot, boss levels and quests can be
 -- checked against what players really see:
---   * loot: every corpse or object opened, its items and amounts
+--   * loot: every corpse or object opened, its items (with their name and
+--     rarity as the loot window shows them) and amounts, and the mob's name
 --   * kill: every death Dungeon Journal's run log counts (its RunLog.lua
 --     calls FDJ.CollectKill when this addon is there), so a drop chance has
 --     its number of kills
@@ -27,6 +28,11 @@ local function Plain(v)
     return v
 end
 
+-- true when the game hides the value from addons (a "secret" value)
+local function Hidden(v)
+    return type(issecretvalue) == "function" and issecretvalue(v) and true or false
+end
+
 local function Now() return (GetServerTime and GetServerTime()) or time() end
 
 local function Store()
@@ -40,6 +46,18 @@ local function Store()
     if type(db.records) ~= "table" then db.records = {} end
     if type(db.pending) ~= "table" then db.pending = {} end
     return db
+end
+
+-- Why something couldn't be read (WoW Forever hides some values inside
+-- instances). Kept in the saved file only, never sent: counts per reason and
+-- the first error text, so problems can be found and fixed.
+local function Diag(key, detail)
+    local db = Store()
+    if type(db.diag) ~= "table" then db.diag = {} end
+    db.diag[key] = (tonumber(db.diag[key]) or 0) + 1
+    if detail ~= nil and db.diag[key .. " (first)"] == nil then
+        db.diag[key .. " (first)"] = tostring(detail):sub(1, 200)
+    end
 end
 
 -- JSON, enough for these records: strings, numbers, booleans, lists, maps.
@@ -155,6 +173,33 @@ local function Position()
     return { map, math.floor(x * 1000 + 0.5) / 10, math.floor(y * 1000 + 0.5) / 10 }
 end
 
+-- ------------------------------------------------------------ names
+-- Creature names seen this session (nameplates, target, mouseover), by GUID,
+-- so a looted corpse can carry its mob's name.
+local guidNames, guidNameCount = {}, 0
+
+local function RememberName(guid, name)
+    if type(guid) ~= "string" or type(name) ~= "string" or name == "" then return end
+    if not guidNames[guid] then
+        guidNameCount = guidNameCount + 1
+        if guidNameCount > 1000 then guidNames, guidNameCount = {}, 1 end
+    end
+    guidNames[guid] = name
+end
+
+local function NameOf(guid)
+    if guidNames[guid] then return guidNames[guid] end
+    for _, unit in ipairs({ "target", "mouseover", "focus" }) do
+        local ok, g = pcall(UnitGUID, unit)
+        if ok and Plain(g) == guid then
+            local ok2, n = pcall(UnitName, unit)
+            n = ok2 and Plain(n) or nil
+            if type(n) == "string" and n ~= "" then return n end
+        end
+    end
+    return nil
+end
+
 -- ------------------------------------------------------------ loot
 local looted = {} -- corpse GUIDs already written this session
 
@@ -166,7 +211,8 @@ local function OnLoot()
     for slot = 1, GetNumLootItems() do
         local link = GetLootSlotLink and GetLootSlotLink(slot)
         local item = ItemOf(link)
-        local _, _, quantity = GetLootSlotInfo(slot)
+        local _, lootName, quantity, _, lootQuality = GetLootSlotInfo(slot)
+        local itemName, quality = Plain(lootName), tonumber(Plain(lootQuality))
         local isMoney = GetLootSlotType and LOOT_SLOT_MONEY and GetLootSlotType(slot) == LOOT_SLOT_MONEY
         local sources = { pcall(GetLootSourceInfo, slot) }
         if sources[1] then
@@ -177,11 +223,18 @@ local function OnLoot()
                     local entry = bySource[guid]
                     if not entry then
                         entry = { k = "loot", g = guid, n = id, o = kind == "object" and 1 or nil, m = map, d = difficulty, i = {} }
+                        if kind == "npc" then
+                            entry.nm = NameOf(guid)
+                            if not entry.nm then Diag("loot: mob name unknown") end
+                        end
                         bySource[guid] = entry
                         order[#order + 1] = guid
                     end
                     if item then
-                        entry.i[#entry.i + 1] = { item, count or tonumber(Plain(quantity)) or 1 }
+                        -- { item ID, count, rarity (-1 unknown), name (if shown) }
+                        local row = { item, count or tonumber(Plain(quantity)) or 1, quality or -1 }
+                        if type(itemName) == "string" and itemName ~= "" then row[4] = itemName end
+                        entry.i[#entry.i + 1] = row
                     elseif isMoney then
                         entry.money = 1
                     end
@@ -212,15 +265,25 @@ local seenUnit = {} -- npc:level this session
 local function ObserveUnit(unit)
     local map, difficulty = Instance()
     if not map then return end
-    if not UnitExists(unit) or Plain(UnitIsPlayer(unit)) then return end
-    local id, kind = ParseGUID(UnitGUID(unit))
+    local exists = UnitExists(unit)
+    if Hidden(exists) then Diag("unit: exists hidden") return end
+    if not exists or Plain(UnitIsPlayer(unit)) then return end
+    local rawGuid = UnitGUID(unit)
+    if Hidden(rawGuid) then Diag("unit: GUID hidden") return end
+    local id, kind, guid = ParseGUID(rawGuid)
     if not id or kind ~= "npc" then return end
-    local level = tonumber(Plain(UnitLevel(unit)))
-    if not level then return end
+    local rawName = UnitName(unit)
+    local name = Plain(rawName)
+    if type(name) == "string" then RememberName(guid, name) elseif Hidden(rawName) then Diag("unit: name hidden") end
+    local rawLevel = UnitLevel(unit)
+    local level = tonumber(Plain(rawLevel))
+    if not level then
+        Diag(Hidden(rawLevel) and "unit: level hidden" or "unit: no level")
+        return
+    end
     local key = id .. ":" .. level
     if seenUnit[key] then return end
     seenUnit[key] = true
-    local name = Plain(UnitName(unit))
     local rank = UnitClassification and Plain(UnitClassification(unit)) or nil
     local hostile = UnitCanAttack and Plain(UnitCanAttack("player", unit)) and 1 or nil
     Add({ k = "unit", n = id, nm = type(name) == "string" and name or nil, lv = level, r = rank, m = map, d = difficulty, h = hostile })
@@ -418,31 +481,35 @@ for _, event in ipairs({ "LOOT_OPENED", "PLAYER_TARGET_CHANGED", "UPDATE_MOUSEOV
 end
 
 local scanQueued = false
+local function Safe(fn, ...)
+    local ok, err = pcall(fn, ...)
+    if not ok then pcall(Diag, "error", err) end
+end
 events:SetScript("OnEvent", function(_, event, a, b, c)
     if event == "LOOT_OPENED" then
-        pcall(OnLoot)
+        Safe(OnLoot)
     elseif event == "PLAYER_TARGET_CHANGED" then
-        pcall(ObserveUnit, "target")
+        Safe(ObserveUnit, "target")
     elseif event == "UPDATE_MOUSEOVER_UNIT" then
-        pcall(ObserveUnit, "mouseover")
+        Safe(ObserveUnit, "mouseover")
     elseif event == "NAME_PLATE_UNIT_ADDED" then
-        pcall(ObserveUnit, a)
+        Safe(ObserveUnit, a)
     elseif event == "INSTANCE_ENCOUNTER_ENGAGE_UNIT" then
-        for i = 1, 5 do pcall(ObserveUnit, "boss" .. i) end
+        for i = 1, 5 do Safe(ObserveUnit, "boss" .. i) end
     elseif event == "QUEST_DETAIL" then
-        pcall(OnQuestDetail, a)
+        Safe(OnQuestDetail, a)
     elseif event == "QUEST_ACCEPTED" then
-        pcall(OnQuestAccepted, a, b)
+        Safe(OnQuestAccepted, a, b)
     elseif event == "QUEST_COMPLETE" then
-        pcall(OnQuestComplete)
+        Safe(OnQuestComplete)
     elseif event == "QUEST_TURNED_IN" then
-        pcall(OnQuestTurnedIn, a, b, c)
+        Safe(OnQuestTurnedIn, a, b, c)
     elseif event == "QUEST_LOG_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
         if not scanQueued and C_Timer and C_Timer.After then
             scanQueued = true
             C_Timer.After(0.5, function()
                 scanQueued = false
-                pcall(ScanLog)
+                Safe(ScanLog)
             end)
         end
     end

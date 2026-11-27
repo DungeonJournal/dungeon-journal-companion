@@ -29,7 +29,7 @@ import (
 	"time"
 )
 
-const version = "0.1.2"
+const version = "0.1.3"
 
 // server is where records go. It is only ever changed for local tests
 // (go build -ldflags "-X main.server=http://127.0.0.1:8787").

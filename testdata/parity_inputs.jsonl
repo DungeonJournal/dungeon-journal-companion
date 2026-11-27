@@ -19,3 +19,7 @@
 {"k":"zz","t":1795789542,"s":19}
 {"k":"loot","g":"Creature-0-50075-230-11485021-8911-E7798D9D9C","n":8911,"m":230,"t":1735689599,"s":20}
 {"k":"loot","g":"Creature-0-50075-230-11485021-8911-E7798D9D9C","n":8911,"m":230,"t":1795789542,"pl":81,"b":0,"loc":"xxXX","s":21}
+{"k":"loot","g":"Creature-0-50075-230-11485021-8911-E7798D9D9C","n":8911,"m":230,"i":[[7077,1,2,"Herz des Feuers"],[18945,8,1,"Dunkeleisenrückstand"]],"nm":"Feuerwache Zerstörer","t":1795800000,"s":22,"loc":"deDE"}
+{"k":"loot","g":"Creature-0-50075-230-11485021-8911-E7798D9D9C","n":8911,"m":230,"i":[[7077,1,9,"x"],[18945,8,-1],[5,1,3,"yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"],[6,1,-1,"Ok"]],"nm":"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","t":1795800000,"s":23}
+{"k":"loot","g":"GameObject-0-1-230-1-160845-0000ABCDEF","n":160845,"o":1,"m":230,"i":[[1,1,4,"Chest item"]],"nm":"Should be dropped","t":1795800000,"s":24}
+{"k":"loot","g":"Creature-0-50075-230-11485021-8911-E7798D9D9C","n":8911,"m":230,"i":[[7077,1,2,"Сердце огня"]],"nm":"Огненный страж-разрушитель","t":1795800000,"s":25,"loc":"ruRU"}

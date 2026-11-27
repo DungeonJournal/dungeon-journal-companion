@@ -13,7 +13,7 @@ It never touches the running game: it doesn't read the game's memory, inject any
 
 ## What is sent
 
-Only dungeon and raid data: corpses and chests opened with their items, kills, creature names, levels and ranks, and dungeon quests (giver, turn-in, objectives, rewards). No character names, realms or account names. Each install has a random ID, so bad data can be blocked without knowing who sent it.
+Only dungeon and raid data: corpses and chests opened with their items (each item's name and rarity as the loot window shows it), the mob's name, kills, creature levels and ranks, and dungeon quests (giver, turn-in, objectives, rewards). No character names, realms or account names. Each install has a random ID, so bad data can be blocked without knowing who sent it.
 
 ## Files
 
