@@ -1,0 +1,20 @@
+## Interface: 16001
+## Title: Dungeon Journal Companion
+## Notes: Records dungeon and raid loot, boss levels and quests for the Dungeon Journal Companion app. Installed by the app.
+## Notes-deDE: Zeichnet Beute, Bossstufen und Quests aus Dungeons und Schlachtzügen für die App Dungeon Journal Companion auf. Wird von der App installiert.
+## Notes-frFR: Enregistre le butin, les niveaux des boss et les quêtes des donjons et raids pour l'application Dungeon Journal Companion. Installé par l'application.
+## Notes-esES: Registra el botín, los niveles de los jefes y las misiones de mazmorras y bandas para la aplicación Dungeon Journal Companion. Lo instala la aplicación.
+## Notes-esMX: Registra el botín, los niveles de los jefes y las misiones de mazmorras y bandas para la aplicación Dungeon Journal Companion. Lo instala la aplicación.
+## Notes-itIT: Registra il bottino, i livelli dei boss e le missioni di spedizioni e incursioni per l'app Dungeon Journal Companion. Installato dall'app.
+## Notes-ptBR: Registra o saque, os níveis dos chefes e as missões de masmorras e raides para o aplicativo Dungeon Journal Companion. Instalado pelo aplicativo.
+## Notes-ruRU: Записывает добычу, уровни боссов и задания из подземелий и рейдов для приложения Dungeon Journal Companion. Устанавливается приложением.
+## Notes-koKR: Dungeon Journal Companion 앱을 위해 던전과 공격대의 전리품, 우두머리 레벨, 퀘스트를 기록합니다. 앱이 설치합니다.
+## Notes-zhCN: 为 Dungeon Journal Companion 应用记录地下城和团队副本的战利品、首领等级和任务。由该应用安装。
+## Notes-zhTW: 為 Dungeon Journal Companion 應用程式記錄地城與團隊副本的戰利品、首領等級和任務。由該應用程式安裝。
+## Author: Exehn
+## Version: 0.1.0
+## IconTexture: Interface\Icons\INV_Misc_Book_09
+## Dependencies: ForeverDungeonJournal
+## SavedVariables: ForeverDungeonJournalCollect
+
+Collector.lua
