@@ -1,8 +1,8 @@
 1 ICON "app.ico"
 1 24 "app.manifest"
 1 VERSIONINFO
-FILEVERSION 0,1,3,0
-PRODUCTVERSION 0,1,3,0
+FILEVERSION 0,1,4,0
+PRODUCTVERSION 0,1,4,0
 FILEOS 0x40004
 FILETYPE 0x1
 BEGIN
@@ -12,12 +12,12 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "Exehn"
       VALUE "FileDescription", "Dungeon Journal Companion"
-      VALUE "FileVersion", "0.1.3"
+      VALUE "FileVersion", "0.1.4"
       VALUE "InternalName", "DungeonJournalCompanion"
       VALUE "LegalCopyright", "Copyright (c) 2026 Exehn"
       VALUE "OriginalFilename", "DungeonJournalCompanion.exe"
       VALUE "ProductName", "Dungeon Journal Companion"
-      VALUE "ProductVersion", "0.1.3"
+      VALUE "ProductVersion", "0.1.4"
     END
   END
   BLOCK "VarFileInfo"

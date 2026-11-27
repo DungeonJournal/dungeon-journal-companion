@@ -354,14 +354,42 @@ local function OnQuestDetail(startItem)
     offers[q] = record
 end
 
+-- The quest log through C_QuestLog (WoW Forever has no GetQuestLogTitle),
+-- with the old functions as a fallback for other clients.
+local function NumLogEntries()
+    if C_QuestLog and type(C_QuestLog.GetNumQuestLogEntries) == "function" then
+        local ok, n = pcall(C_QuestLog.GetNumQuestLogEntries)
+        if ok and tonumber(Plain(n)) then return tonumber(Plain(n)) end
+    end
+    if type(GetNumQuestLogEntries) == "function" then
+        return tonumber(Plain(GetNumQuestLogEntries())) or 0
+    end
+    return 0
+end
+
+-- title, level, suggested group size, is it a header, quest ID
+local function LogEntry(index)
+    if C_QuestLog and type(C_QuestLog.GetInfo) == "function" then
+        local ok, info = pcall(C_QuestLog.GetInfo, index)
+        if ok and type(info) == "table" then
+            return Plain(info.title), tonumber(Plain(info.level)), tonumber(Plain(info.suggestedGroup)),
+                Plain(info.isHeader) and true or false, tonumber(Plain(info.questID))
+        end
+    end
+    if type(GetQuestLogTitle) == "function" then
+        local title, level, group, isHeader, _, _, _, id = GetQuestLogTitle(index)
+        return Plain(title), tonumber(Plain(level)), tonumber(Plain(group)), Plain(isHeader) and true or false, tonumber(Plain(id))
+    end
+end
+
 local function LogIndex(q)
     if C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
         local ok, index = pcall(C_QuestLog.GetLogIndexForQuestID, q)
-        if ok and tonumber(index) then return tonumber(index) end
+        if ok and tonumber(Plain(index)) then return tonumber(Plain(index)) end
     end
-    for i = 1, (GetNumQuestLogEntries and GetNumQuestLogEntries() or 0) do
-        local _, _, _, isHeader, _, _, _, id = GetQuestLogTitle(i)
-        if not isHeader and tonumber(id) == q then return i end
+    for i = 1, NumLogEntries() do
+        local _, _, _, isHeader, id = LogEntry(i)
+        if not isHeader and id == q then return i end
     end
 end
 
@@ -394,8 +422,8 @@ local function OnQuestAccepted(a, b)
         if a and LogIndex(a) then
             q = a
         elseif a then
-            local _, _, _, _, _, _, _, id = GetQuestLogTitle(a)
-            q = tonumber(Plain(id))
+            local _, _, _, _, id = LogEntry(a)
+            q = id
         end
     end
     if not q then return end
@@ -404,32 +432,42 @@ local function OnQuestAccepted(a, b)
     record.k = "qa"
     local index = LogIndex(q)
     if index then
-        local title, level, group = GetQuestLogTitle(index)
-        record.ti = record.ti or Plain(title)
-        record.lv = tonumber(Plain(level))
-        record.grp = tonumber(Plain(group))
+        local title, level, group = LogEntry(index)
+        record.ti = record.ti or title
+        record.lv = level
+        record.grp = group
     end
     if Relevant(q) then Add(record) else Hold(q, record) end
 end
 
 -- Objectives done so far, per quest, to see which move on inside.
 local progress = {}
-local function Objectives(index)
+local function Objectives(q, index)
     local out = {}
-    for i = 1, (GetNumQuestLeaderBoards and GetNumQuestLeaderBoards(index) or 0) do
-        local text, _, done = GetQuestLogLeaderBoard(i, index)
-        out[i] = { Plain(text), Plain(done) and 1 or 0 }
+    if C_QuestLog and type(C_QuestLog.GetQuestObjectives) == "function" then
+        local ok, list = pcall(C_QuestLog.GetQuestObjectives, q)
+        if ok and type(list) == "table" then
+            for i, o in ipairs(list) do
+                out[i] = { type(o) == "table" and Plain(o.text) or "", type(o) == "table" and Plain(o.finished) and 1 or 0 }
+            end
+            return out
+        end
+    end
+    if type(GetNumQuestLeaderBoards) == "function" and type(GetQuestLogLeaderBoard) == "function" then
+        for i = 1, (tonumber(GetNumQuestLeaderBoards(index)) or 0) do
+            local text, _, done = GetQuestLogLeaderBoard(i, index)
+            out[i] = { Plain(text) or "", Plain(done) and 1 or 0 }
+        end
     end
     return out
 end
 
 local function ScanLog()
     local map, difficulty = Instance()
-    for i = 1, (GetNumQuestLogEntries and GetNumQuestLogEntries() or 0) do
-        local _, _, _, isHeader, _, _, _, id = GetQuestLogTitle(i)
-        local q = tonumber(Plain(id))
+    for i = 1, NumLogEntries() do
+        local _, _, _, isHeader, q = LogEntry(i)
         if not isHeader and q then
-            local now = Objectives(i)
+            local now = Objectives(q, i)
             local before = progress[q]
             local key = {}
             for j, o in ipairs(now) do key[j] = tostring(o[1]) end
